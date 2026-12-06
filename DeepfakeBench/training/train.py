@@ -186,17 +186,17 @@ def choose_metric(config):
 
 
 # ==================== pretrain ====================
-def pretrain_content_meta_net(model, train_data_loader, config, logger):
+def pretrain_auxiliary_meta_net(model, train_data_loader, config, logger):
 
     pretrain_epochs = config.get('pretrain_epochs', 3)
     pretrain_lr = config.get('pretrain_lr', 1e-4)
 
     if pretrain_epochs <= 0:
-        logger.info("[Pretrain] pretrain_epochs <= 0, skipping content meta-net pretraining.")
+        logger.info("[Pretrain] pretrain_epochs <= 0, skipping auxiliary meta-net pretraining.")
         return
 
     logger.info("=" * 60)
-    logger.info("  Content Meta Net Pretraining Phase")
+    logger.info("  Auxiliary Meta Net Pretraining Phase")
     logger.info(f"  Epochs: {pretrain_epochs}, LR: {pretrain_lr}")
     logger.info("=" * 60)
 
@@ -233,7 +233,7 @@ def pretrain_content_meta_net(model, train_data_loader, config, logger):
                 if data_dict[key] is not None and key != 'name':
                     data_dict[key] = data_dict[key].cuda()
 
-            loss = model.pretrain_content_step(data_dict)
+            loss = model.pretrain_auxiliary_step(data_dict)
 
             pretrain_optimizer.zero_grad()
             loss.backward()
@@ -262,7 +262,7 @@ def pretrain_content_meta_net(model, train_data_loader, config, logger):
             dist.broadcast(p.data, src=0)
 
     logger.info("=" * 60)
-    logger.info("  Content Meta Net Pretraining Done!")
+    logger.info("  Auxiliary Meta Net Pretraining Done!")
     logger.info("=" * 60)
 
 
@@ -327,7 +327,7 @@ def main():
     if pretrain_epochs > 0 and not config.get('dry_run', False):
         model = model.to(device)
 
-        pretrain_content_meta_net(model, train_data_loader, config, logger)
+        pretrain_auxiliary_meta_net(model, train_data_loader, config, logger)
 
     # ====================pretrain end ====================
 

@@ -109,7 +109,7 @@ def load_model(config):
 
     new_weights = {}
     for key, value in ckpt.items():
-        new_key = key.replace('module.', '')
+        new_key = key[len('module.'):] if key.startswith('module.') else key
         new_weights[new_key] = value
 
     model.load_state_dict(new_weights, strict=True)
@@ -124,13 +124,13 @@ def load_model(config):
 @torch.no_grad()
 def extract_all_features(model, test_data_loaders):
     """
-     feat_backbone, artifact_feat, content_feat
+     feat_backbone, forgery_oriented_feat, auxiliary_feat
     """
     model.eval()
 
     all_feat_backbone = []
-    all_artifact_feat = []
-    all_content_feat = []
+    all_forgery_oriented_feat = []
+    all_auxiliary_feat = []
     all_labels = []          # 0=Real, 1=Fake
     all_source_labels = []
 
@@ -164,16 +164,16 @@ def extract_all_features(model, test_data_loaders):
             predictions = model(data_dict, inference=True)
 
             all_feat_backbone.append(predictions['feat_backbone'].cpu().numpy())
-            all_artifact_feat.append(predictions['artifact_feat'].cpu().numpy())
-            all_content_feat.append(predictions['content_feat'].cpu().numpy())
+            all_forgery_oriented_feat.append(predictions['forgery_oriented_feat'].cpu().numpy())
+            all_auxiliary_feat.append(predictions['auxiliary_feat'].cpu().numpy())
             all_labels.append(label.cpu().numpy())
             all_source_labels.extend([source_id] * label.size(0))
 
     # batch
     feat_dict = {
         'feat_backbone': np.concatenate(all_feat_backbone, axis=0),
-        'artifact_feat': np.concatenate(all_artifact_feat, axis=0),
-        'content_feat': np.concatenate(all_content_feat, axis=0),
+        'forgery_oriented_feat': np.concatenate(all_forgery_oriented_feat, axis=0),
+        'auxiliary_feat': np.concatenate(all_auxiliary_feat, axis=0),
         'labels': np.concatenate(all_labels, axis=0),
         'source_labels': np.array(all_source_labels),
         'source_to_id': source_to_id,
@@ -204,7 +204,7 @@ def balance_and_sample(feat_dict, max_samples_per_class):
     np.random.shuffle(sampled_indices)
 
     sampled_dict = {}
-    for key in ['feat_backbone', 'artifact_feat', 'content_feat', 'labels', 'source_labels']:
+    for key in ['feat_backbone', 'forgery_oriented_feat', 'auxiliary_feat', 'labels', 'source_labels']:
         sampled_dict[key] = feat_dict[key][sampled_indices]
     sampled_dict['source_to_id'] = feat_dict['source_to_id']
 
@@ -231,9 +231,9 @@ def run_tsne(features, perplexity=30, seed=42):
 
 def plot_tsne_three_panel(feat_dict, output_path, perplexity=30, seed=42):
     """
-      图1: feat_backbone (解耦前)
-      图2: artifact_feat (伪影特征)
-      图3: content_feat  (内容特征)
+      图1: feat_backbone           (CLIP visual feature f)
+      图2: forgery_oriented_feat   (f^A)
+      图3: auxiliary_feat          (f^B)
     """
     labels = feat_dict['labels']
 
@@ -242,11 +242,11 @@ def plot_tsne_three_panel(feat_dict, output_path, perplexity=30, seed=42):
     marker_map = {0: '*', 1: 'o'}
     label_name = {0: 'Real', 1: 'Fake'}
 
-    feat_keys = ['feat_backbone', 'artifact_feat', 'content_feat']
+    feat_keys = ['feat_backbone', 'forgery_oriented_feat', 'auxiliary_feat']
     titles = [
-        '(a) Backbone Features\n(Before Decoupling)',
-        '(b) Artifact Features\n(After Decoupling)',
-        '(c) Content Features\n(After Decoupling)',
+        '(a) Backbone Features\n(CLIP visual feature)',
+        '(b) Forgery-oriented Features\n(f^A)',
+        '(c) Auxiliary Features\n(f^B)',
     ]
 
     fig, axs = plt.subplots(1, 3, figsize=(24, 7))
