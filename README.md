@@ -15,7 +15,7 @@ capacity. Specifically, SePL distills the forgery knowledge from CLIP via two se
 
 | Model Weight | Download Link |
 | :--- | :--- |
-| ckpt_best.pth | [Google Drive](https://drive.google.com/file/d/1hIl36E695MDa6ALOGxp2cAb241MzYgCe/view?usp=sharing) |
+| ckpt_best.pth | [Google Drive](https://drive.google.com/file/d/1NiPyO_AdZccibCT0JGKqhIuYANp-yVDw/view?usp=drive_link) |
 
 ## Environment
 
