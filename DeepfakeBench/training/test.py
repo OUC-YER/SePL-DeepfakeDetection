@@ -225,7 +225,7 @@ def main():
         # 创建一个新的字典，删除module前缀
         new_weights = {}
         for key, value in ckpt.items():
-            new_key = key.replace('module.', '')  # 删除module前缀
+            new_key = key[len('module.'):] if key.startswith('module.') else key  # 只剥 DDP 的 module. 前缀
             #new_key = 'backbone.' + new_key  # 删除module前缀
           #  if 'base_model.' in new_key:
           #      new_key = new_key.replace('base_model.', 'backbone.')
